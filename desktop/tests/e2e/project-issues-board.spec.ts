@@ -92,6 +92,27 @@ test("issue board persists, scrolls responsively, and opens issue detail", async
     path: `${SHOTS}/01-board-light.png`,
   });
 
+  // Columns own the vertical scroll, so the page itself must never grow one —
+  // this is what left the original board stranded in the top third.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= window.innerHeight,
+    ),
+  ).toBe(true);
+
+  // On a wide display all six columns fit without horizontal scrolling. The
+  // board opts out of the shared max-w-6xl reading cap to make the room.
+  await page.setViewportSize({ height: 1000, width: 1920 });
+  await expect
+    .poll(() =>
+      board.evaluate((element) => element.scrollWidth > element.clientWidth),
+    )
+    .toBe(false);
+  await waitForAnimations(page);
+  await page.screenshot({
+    path: `${SHOTS}/04-board-wide.png`,
+  });
+
   await page.setViewportSize({ height: 760, width: 820 });
   await expect
     .poll(() =>
@@ -108,6 +129,7 @@ test("issue board persists, scrolls responsively, and opens issue detail", async
     path: `${SHOTS}/02-board-narrow.png`,
   });
 
+  await page.setViewportSize({ height: 900, width: 1440 });
   const firstCard = board
     .locator('[data-testid^="projects-issue-board-card-"]')
     .first();
@@ -115,11 +137,31 @@ test("issue board persists, scrolls responsively, and opens issue detail", async
   await firstCard.focus();
   await expect(firstCard).toBeFocused();
   await page.keyboard.press("Enter");
+
+  // Opening a card must preview it in place: the sheet appears and the board
+  // stays mounted behind it, so closing returns you exactly where you were.
+  const quickView = page.getByTestId("projects-issue-quick-view");
+  await expect(quickView).toBeVisible();
   await expect(
-    page.getByRole("heading", {
-      name: cardName?.replace(/^Open /, "").replace(/ in .*$/, ""),
+    quickView.getByRole("heading", {
+      exact: true,
+      name: cardName?.replace(/^Open /, "").replace(/ in .*$/, "") ?? "",
     }),
   ).toBeVisible();
+  // The board stays mounted behind the sheet (Radix only marks it aria-hidden
+  // while the modal is open), so closing restores it without a re-navigation.
+  await expect(page.getByTestId("projects-issues-board")).toBeAttached();
+  await waitForAnimations(page);
+  await page.screenshot({
+    path: `${SHOTS}/05-board-quick-view.png`,
+  });
+
+  await page.keyboard.press("Escape");
+  await expect(quickView).toBeHidden();
+  await expect(board).toBeVisible();
+  // Focus returns to the originating card, so keyboard users resume where they
+  // were instead of being dumped at the top of the document.
+  await expect(firstCard).toBeFocused();
 });
 
 test("issue board renders in the Buzz dark theme", async ({ page }) => {

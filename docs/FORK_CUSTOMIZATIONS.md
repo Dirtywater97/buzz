@@ -52,6 +52,16 @@ choosing where to put new code; these numbers age.
 | 4 | Desktop relay reports `connected` at AUTH instead of after subscription replay, and replay is guarded against superseded generations | `fix/desktop-relay-badge-replay` | new `desktop/src/shared/api/relayConnectSequence.ts` + 2 tests; `desktop/src/shared/api/relayClientSession.ts`, `desktop/src/features/onboarding/ui/ProfileStep.tsx` | not yet submitted — upstream candidate |
 | 5 | Issues board (kanban) view for Projects — six columns, board/list/grid toggle, project filter | `feat/projects-issue-board` | 12 files under `desktop/src/features/projects/` + e2e spec; originally [PR #3375](https://github.com/block/buzz/pull/3375) by **jammin8**, withdrawn by its author — rebased onto current `main` by us | upstream candidate; jammin8 asked first ([comment](https://github.com/block/buzz/pull/3375#issuecomment-5122724079)), awaiting reply. Original authorship stays theirs |
 | 6 | Windows canary installer buildable from our fork and from feature branches | `build/windows-canary-board` | 2 guard edits in `.github/workflows/windows-canary.yml` (job `if:`, and the require-main check now scoped to `block/buzz`) | **fork-only, never upstream** — Block's own guards are left intact for Block |
+| 7 | Issues board fills the window, columns scroll internally, and cards preview in a sheet instead of navigating away | `build/windows-canary-board` | new `desktop/src/features/projects/ui/ProjectIssueQuickViewSheet.tsx`; `ProjectsIssuesBoard.tsx` (ours); layout branch in `desktop/src/features/projects/ui/ProjectsView.tsx` | upstream candidate, rides with #5 |
+
+**Note on change 7 and the 1–3 line rule.** `ProjectsView.tsx` is Block's file
+and this change exceeds the usual budget: the board needs to escape the shared
+`max-w-6xl` reading-width cap and become a flex column so its columns can own
+the vertical scroll. That is a layout property of the page container, so it
+cannot live in our file. It is confined to one derived flag (`isBoardView`) plus
+`cn()` calls on four existing wrappers — every non-board tab keeps Block's
+original classes exactly. If upstream reworks that container, expect this to
+conflict; the fix is to re-apply the same flag, not to re-derive the layout.
 
 ### Planned, not yet built
 
