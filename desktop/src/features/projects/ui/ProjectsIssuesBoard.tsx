@@ -189,60 +189,63 @@ export function ProjectsIssuesBoard({
   const columns = groupProjectIssuesForBoard(issues);
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {loadNotice}
       <section
         aria-label="Issues board"
-        className="max-w-full overflow-x-auto pb-2"
+        // Native scrollbars here on purpose: `buzz-content-scrollbar` leaves the
+        // thumb transparent and relies on an overlay indicator that only exists
+        // on the page-level scroller, so it would hide these two axes entirely.
+        className="flex min-h-0 max-w-full flex-1 gap-3 overflow-x-auto pb-2"
         data-testid="projects-issues-board"
       >
-        <div className="grid min-w-max grid-flow-col auto-cols-72 gap-3">
-          {columns.map((column) => {
-            const columnId = `issue-board-${column.status
-              .toLowerCase()
-              .replaceAll(" ", "-")}`;
-            return (
-              <section
-                aria-labelledby={columnId}
-                className="w-72 rounded-xl border border-border/60 bg-muted/15 p-2.5"
-                key={column.status}
-              >
-                <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-                  <h2
-                    className="text-xs font-semibold text-foreground"
-                    id={columnId}
-                  >
-                    {column.status}
-                  </h2>
-                  <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
-                    {column.issues.length}
-                    <span className="sr-only">
-                      {column.issues.length === 1 ? " issue" : " issues"}
-                    </span>
+        {columns.map((column) => {
+          const columnId = `issue-board-${column.status
+            .toLowerCase()
+            .replaceAll(" ", "-")}`;
+          return (
+            <section
+              aria-labelledby={columnId}
+              // Columns share the width: they stretch on wide displays and
+              // compress to a readable floor before the board starts scrolling.
+              className="flex min-h-0 min-w-60 flex-1 basis-64 flex-col rounded-xl border border-border/60 bg-muted/15 p-2.5"
+              key={column.status}
+            >
+              <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2 px-0.5">
+                <h2
+                  className="text-xs font-semibold text-foreground"
+                  id={columnId}
+                >
+                  {column.status}
+                </h2>
+                <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
+                  {column.issues.length}
+                  <span className="sr-only">
+                    {column.issues.length === 1 ? " issue" : " issues"}
                   </span>
-                </div>
-                {column.issues.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border/50 px-3 py-8 text-center text-xs text-muted-foreground">
-                    No {column.status.toLowerCase()} issues
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {column.issues.map(({ issue, project }) => (
-                      <li key={issue.id}>
-                        <IssueBoardCard
-                          issue={issue}
-                          onOpen={onOpen}
-                          profiles={profiles}
-                          project={project}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                </span>
+              </div>
+              {column.issues.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border/50 px-3 py-8 text-center text-xs text-muted-foreground">
+                  No {column.status.toLowerCase()} issues
+                </p>
+              ) : (
+                <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+                  {column.issues.map(({ issue, project }) => (
+                    <li key={issue.id}>
+                      <IssueBoardCard
+                        issue={issue}
+                        onOpen={onOpen}
+                        profiles={profiles}
+                        project={project}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </section>
     </div>
   );

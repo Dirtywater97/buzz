@@ -28,6 +28,7 @@ import { CreatePullRequestDialog } from "@/features/projects/ui/CreatePullReques
 import { ProjectsCreateMenu } from "@/features/projects/ui/ProjectsCreateMenu";
 import { ProjectsIssuesList } from "@/features/projects/ui/ProjectsIssuesList";
 import { ProjectsIssuesBoard } from "@/features/projects/ui/ProjectsIssuesBoard";
+import { ProjectIssueQuickViewSheet } from "@/features/projects/ui/ProjectIssueQuickViewSheet";
 import { ProjectsOverviewPanel } from "@/features/projects/ui/ProjectsOverviewPanel";
 import { ProjectsOverviewRail } from "@/features/projects/ui/ProjectsOverviewRail";
 import { ProjectsPullRequestsList } from "@/features/projects/ui/ProjectsPullRequestsList";
@@ -168,6 +169,11 @@ export function ProjectsView() {
   );
   const [issueViewMode, setIssueViewMode] =
     React.useState<ProjectsIssueViewMode>(() => readStoredIssueViewMode());
+  // Hold only the id — the issue itself is re-read from the query below, so an
+  // open sheet picks up new comments and status instead of freezing on a copy.
+  const [quickViewIssueId, setQuickViewIssueId] = React.useState<string | null>(
+    null,
+  );
   const projectsWorkItemsQuery = useProjectsWorkItemsQuery(
     filter === "all" || filter === "prs" || filter === "issues" ? projects : [],
   );
@@ -390,6 +396,17 @@ export function ProjectsView() {
     });
   }, [currentPubkey, issueScope, projectsWorkItemsQuery.data, sort]);
 
+  // Resolves against the live list, so a refetch flows into the open sheet and
+  // an issue that disappears closes it rather than showing a phantom.
+  const quickViewSelection = React.useMemo(
+    () =>
+      quickViewIssueId === null
+        ? null
+        : (visibleIssues.find(({ issue }) => issue.id === quickViewIssueId) ??
+          null),
+    [quickViewIssueId, visibleIssues],
+  );
+
   // Route by the canonical `owner:dtag` project ID — a bare dtag is
   // ambiguous across owners (forks can share the same dtag).
   const handleOpenProject = React.useCallback(
@@ -418,6 +435,14 @@ export function ProjectsView() {
       void goProject(project.id, { issueId: issue.id });
     },
     [goProject],
+  );
+
+  // Board cards preview in place — navigating away would lose the board.
+  const handleQuickViewIssue = React.useCallback(
+    (_project: Project, issue: ProjectIssue) => {
+      setQuickViewIssueId(issue.id);
+    },
+    [],
   );
 
   const openTerminal = useOpenProjectTerminal(activeCommunity?.reposDir);
@@ -520,6 +545,11 @@ export function ProjectsView() {
         })}
       </div>
     );
+
+  // The board lays out six status columns side by side, so it opts out of the
+  // shared max-w-6xl reading-width cap and fills the window instead.
+  const isBoardView = filter === "issues" && issueViewMode === "board";
+  const contentWidthClass = isBoardView ? "w-full" : "mx-auto w-full max-w-6xl";
 
   const listControls = (
     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -662,21 +692,46 @@ export function ProjectsView() {
         open={createIssueOpen}
         projects={projects}
       />
+      <ProjectIssueQuickViewSheet
+        onOpenChange={(open) => {
+          if (!open) setQuickViewIssueId(null);
+        }}
+        onOpenFullIssue={handleOpenIssue}
+        open={quickViewSelection !== null}
+        profiles={profiles}
+        selection={quickViewSelection}
+      />
       <div
-        className="buzz-content-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-scroll"
+        className={cn(
+          "buzz-content-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden",
+          isBoardView ? "flex flex-col overflow-y-hidden" : "overflow-y-scroll",
+        )}
         onScroll={handleContentScroll}
       >
-        <div className="px-4 pb-7 pt-7 sm:px-6 sm:pb-8 sm:pt-8">
-          <div className="mx-auto w-full max-w-6xl">{projectsHeader}</div>
+        <div
+          className={cn(
+            "px-4 pb-7 pt-7 sm:px-6 sm:pb-8 sm:pt-8",
+            isBoardView && "flex min-h-0 flex-1 flex-col pb-4 sm:pb-4",
+          )}
+        >
+          <div className={contentWidthClass}>{projectsHeader}</div>
           <div className="sticky top-0 z-30 -mx-4 bg-background/80 backdrop-blur-xl supports-backdrop-filter:bg-background/65 dark:bg-background/75 dark:supports-backdrop-filter:bg-background/60 sm:-mx-6">
             <div className="px-4 sm:px-6">
-              <div className="mx-auto w-full max-w-6xl">
-                {projectsNavigation}
-              </div>
+              <div className={contentWidthClass}>{projectsNavigation}</div>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-6xl">
-            <div className="w-full min-w-0 pb-4 pt-4">
+          <div
+            className={cn(
+              contentWidthClass,
+              isBoardView && "flex min-h-0 flex-1 flex-col",
+            )}
+          >
+            <div
+              className={cn(
+                "w-full min-w-0 pb-4 pt-4",
+                isBoardView && "flex min-h-0 flex-1 flex-col pb-0",
+              )}
+            >
               {filter === "all" ? (
                 <ProjectsOverviewPanel
                   localRepositoryCount={localProjectCount}
@@ -701,7 +756,12 @@ export function ProjectsView() {
                   <section className="space-y-3">{activityFeed}</section>
                 </ProjectsOverviewPanel>
               ) : (
-                <section className="space-y-3">
+                <section
+                  className={cn(
+                    "space-y-3",
+                    isBoardView && "flex min-h-0 flex-1 flex-col",
+                  )}
+                >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     {filter === "prs" ? (
                       <ProjectsListScopeDropdown
@@ -757,7 +817,7 @@ export function ProjectsView() {
                         !projectsWorkItemsQuery.isLoading
                       }
                       issues={visibleIssues}
-                      onOpen={handleOpenIssue}
+                      onOpen={handleQuickViewIssue}
                       onRetry={() => void projectsWorkItemsQuery.refetch()}
                       profiles={profiles}
                     />
