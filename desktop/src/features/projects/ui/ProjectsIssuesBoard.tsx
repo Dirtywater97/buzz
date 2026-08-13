@@ -4,6 +4,7 @@ import type {
   Project,
   ProjectIssue,
   ProjectIssueListItem,
+  Repository,
 } from "@/features/projects/hooks";
 import {
   groupProjectIssuesForBoard,
@@ -24,7 +25,11 @@ type ProjectsIssuesBoardProps = {
   isLoading: boolean;
   isRetrying: boolean;
   issues: ProjectIssueListItem[];
-  onOpen: (project: Project, issue: ProjectIssue) => void;
+  onOpen: (
+    project: Project,
+    repository: Repository,
+    issue: ProjectIssue,
+  ) => void;
   onRetry: () => void;
   profiles?: UserProfileLookup;
 };
@@ -37,11 +42,17 @@ function IssueBoardCard({
   onOpen,
   profiles,
   project,
+  repository,
 }: {
   issue: ProjectIssue;
-  onOpen: (project: Project, issue: ProjectIssue) => void;
+  onOpen: (
+    project: Project,
+    repository: Repository,
+    issue: ProjectIssue,
+  ) => void;
   profiles?: UserProfileLookup;
   project: Project;
+  repository: Repository;
 }) {
   const people = [...new Set([issue.author, ...issue.recipients])];
   const peopleLabel = people
@@ -62,7 +73,7 @@ function IssueBoardCard({
         aria-label={`Open ${issue.title} in ${project.name}`}
         className="block w-full p-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         data-testid={`projects-issue-board-card-${issue.id}`}
-        onClick={() => onOpen(project, issue)}
+        onClick={() => onOpen(project, repository, issue)}
         type="button"
       >
         <div className="flex items-start justify-between gap-2">
@@ -231,13 +242,14 @@ export function ProjectsIssuesBoard({
                 </p>
               ) : (
                 <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-                  {column.issues.map(({ issue, project }) => (
-                    <li key={issue.id}>
+                  {column.issues.map(({ issue, project, repository }) => (
+                    <li key={`${repository.id}:${issue.id}`}>
                       <IssueBoardCard
                         issue={issue}
                         onOpen={onOpen}
                         profiles={profiles}
                         project={project}
+                        repository={repository}
                       />
                     </li>
                   ))}
