@@ -1,6 +1,10 @@
 import * as React from "react";
 
-import type { Project, ProjectIssue } from "@/features/projects/hooks";
+import type {
+  Project,
+  ProjectIssue,
+  Repository,
+} from "@/features/projects/hooks";
 import { ProjectIssueDetail } from "@/features/projects/ui/ProjectIssuesPanel";
 import type { UserProfileLookup } from "@/features/profile/lib/identity";
 import { Button } from "@/shared/ui/button";
@@ -14,10 +18,18 @@ import {
 
 type ProjectIssueQuickViewSheetProps = {
   onOpenChange: (open: boolean) => void;
-  onOpenFullIssue: (project: Project, issue: ProjectIssue) => void;
+  onOpenFullIssue: (
+    project: Project,
+    repository: Repository,
+    issue: ProjectIssue,
+  ) => void;
   open: boolean;
   profiles?: UserProfileLookup;
-  selection: { issue: ProjectIssue; project: Project } | null;
+  selection: {
+    issue: ProjectIssue;
+    project: Project;
+    repository: Repository;
+  } | null;
 };
 
 /**
@@ -72,7 +84,7 @@ export function ProjectIssueQuickViewSheet({
               <ProjectIssueDetail
                 issue={selection.issue}
                 profiles={profiles}
-                project={selection.project}
+                project={selection.repository}
                 stackMetaRail
               />
             </div>
@@ -80,7 +92,11 @@ export function ProjectIssueQuickViewSheet({
               <Button
                 onClick={() => {
                   onOpenChange(false);
-                  onOpenFullIssue(selection.project, selection.issue);
+                  onOpenFullIssue(
+                    selection.project,
+                    selection.repository,
+                    selection.issue,
+                  );
                 }}
                 size="sm"
                 type="button"
